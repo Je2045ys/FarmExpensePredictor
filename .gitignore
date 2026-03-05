@@ -1,0 +1,33 @@
+# Firebase service account keys – never commit these
+backend/firebase-service-account.json
+*firebase-service-account*.json
+*service-account*.json
+
+# Environment variable files
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# SQLite databases
+*.db
+*.sqlite3
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDEs
+.idea/
+.vscode/
+*.swp
