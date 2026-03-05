@@ -4,6 +4,7 @@ from flask_migrate import Migrate
 from flask_cors import CORS
 from models import db, User, Expense, Revenue, Livestock, Budget, Processing, Logistics
 from datetime import datetime, timedelta, date
+import json
 import os
 import requests
 from dotenv import load_dotenv
@@ -45,15 +46,31 @@ CORS(app, resources={
 })
 
 # Initialize Firebase Admin SDK
+# Credentials are loaded from environment variables – never commit service account keys.
+# See README.md for setup instructions.
 try:
-    # Use service account credentials for local development
-    cred = credentials.Certificate('firebase-service-account.json')
+    _sa_json = os.getenv('FIREBASE_SERVICE_ACCOUNT_JSON')
+    _sa_path = os.getenv('FIREBASE_SERVICE_ACCOUNT_PATH', 'firebase-service-account.json')
+
+    if _sa_json:
+        # Highest priority: full JSON provided as an environment variable
+        cred = credentials.Certificate(json.loads(_sa_json))
+    elif os.path.exists(_sa_path):
+        # Fallback: local file (path overridable via FIREBASE_SERVICE_ACCOUNT_PATH)
+        cred = credentials.Certificate(_sa_path)
+    else:
+        raise FileNotFoundError(
+            "Firebase credentials not found. Set FIREBASE_SERVICE_ACCOUNT_JSON env var "
+            "or place the key file at the path given by FIREBASE_SERVICE_ACCOUNT_PATH "
+            "(default: firebase-service-account.json). Do NOT commit it. See README.md."
+        )
+
     firebase_admin.initialize_app(cred)
-    print(" Firebase Admin SDK initialized with service account")
+    print(" Firebase Admin SDK initialized successfully")
 except Exception as e:
-    print(f"Firebase Admin SDK initialization failed: {e}")
-    print("  You can still use the app, but Firebase authentication won't work")
-    print("  To fix: Ensure firebase-service-account.json is present and valid")
+    print(f"WARNING: Firebase Admin SDK initialization failed: {e}")
+    print("  Firebase authentication will not be available.")
+    print("  Set the FIREBASE_SERVICE_ACCOUNT_JSON environment variable or see README.md.")
 
 # N8N webhook URL
 N8N_WEBHOOK_URL = os.getenv('N8N_WEBHOOK_URL', 'https://expense.app.n8n.cloud/webhook/expense')
